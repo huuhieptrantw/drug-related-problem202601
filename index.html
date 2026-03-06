@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="zh-TW" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacist Clinical Training Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Noto Sans TC', sans-serif; }
+
+    .pulse-gentle {
+      animation: pulseGentle 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGentle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .character-hover {
+      transition: all 0.3s ease;
+    }
+
+    .character-hover:hover {
+      transform: translateY(-4px);
+      filter: brightness(1.1);
+    }
+
+    .dialogue-enter {
+      animation: dialogueSlide 0.4s ease-out;
+    }
+
+    @keyframes dialogueSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover {
+      transform: translateX(8px);
+    }
+
+    .vitals-display {
+      font-family: 'Courier New', monospace;
+    }
+
+    .ecg-line {
+      animation: ecgMove 2s linear infinite;
+    }
+
+    @keyframes ecgMove {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: 0; }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+</head>
+<body class="h-full bg-slate-900 overflow-auto">
+  <div id="app-container" class="h-full w-full flex flex-col">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-teal-800 to-cyan-900 px-6 py-4 shadow-lg flex-shrink-0">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="scenario-title" class="text-white text-xl font-bold">Pharmacist Clinical Training Simulator</h1>
+            <p class="text-teal-200 text-sm">Drug-related gingival enlargement and safe medication counseling</p>
+            <p class="text-slate-400 text-xs mt-1">教案設計者: 崇鈺老師研究室團隊 (adapted case)</p>
+          </div>
+        </div>
+        <div id="score-display" class="bg-white/10 rounded-lg px-4 py-2">
+          <span class="text-teal-200 text-sm">Learning Progress</span>
+          <span id="progress-text" class="text-white font-bold ml-2">0 / 4</span>
+        </div>
+      </div>
+
+      <!-- Background Scenario -->
+      <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-4 text-sm text-slate-200">
+        <p class="font-bold text-teal-300 mb-2">📋 Case Background:</p>
+        <p class="mb-2">
+          N. H. Nguyen is a 56-year-old female who visited a dental clinic because of progressive gum swelling and bleeding when brushing teeth for the past two months.
+        </p>
+        <p class="mb-2">
+          The dentist suspected that the gingival enlargement might be related to medications and asked the clinical pharmacist to review the patient's medication history and possible drug-related causes.
+        </p>
+        <p class="mb-2">
+          The patient has a history of hypertension, type 2 diabetes, GERD with previous esophagitis, and iron-deficiency anemia. Her current medications include amlodipine, telmisartan, metformin, indapamide, and iron supplements.
+        </p>
+        <p>
+          The pharmacist must discuss the case with the dentist, evaluate possible drug-related causes, counsel the patient about oral hygiene and medication safety, and later provide counseling about newly prescribed alendronate for osteoporosis.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col lg:flex-row gap-4 p-4 min-h-0">
+      <!-- Left Panel - Patient Info -->
+      <aside class="lg:w-80 flex-shrink-0 space-y-4">
+        <!-- Patient Card -->
+        <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center text-2xl">
+              👤
+            </div>
+            <div>
+              <h3 id="patient-name" class="text-white font-bold">N. H. Nguyen</h3>
+              <p class="text-slate-400 text-sm">56 years old / Female / Outpatient follow-up</p>
+            </div>
+          </div>
+          <div class="text-slate-300 text-sm bg-slate-700/50 rounded-lg p-3">
+            <p><span class="text-slate-400">Visit Reason:</span> Gingival swelling; later counseling about alendronate</p>
+            <p class="mt-1"><span class="text-slate-400">Medical History:</span> Hypertension, type 2 diabetes, GERD with previous esophagitis, iron-deficiency anemia</p>
+            <p class="mt-1"><span class="text-slate-400">Current Focus:</span> Possible amlodipine-induced gingival enlargement and safe use of osteoporosis medication</p>
+          </div>
+        </div>
+
+        <!-- Dropdowns -->
+        <div class="space-y-3">
+          <!-- Case Note -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">📋</span>
+                <span class="text-white font-medium">Case Note</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-3 text-sm text-slate-300">
+              <div>
+                <p class="text-cyan-400 font-medium mb-1">General Data:</p>
+                <p>Name: N. H. Nguyen</p>
+                <p>Chief Complaint: Progressive gingival swelling with bleeding during brushing</p>
+                <p>Occupation: Self-employed</p>
+              </div>
+              <div>
+                <p class="text-cyan-400 font-medium mb-1">Present Illness:</p>
+                <p>
+                  The patient noticed worsening gum swelling over the last two months. She reports bleeding when brushing and difficulty maintaining oral hygiene. The dentist suspects possible medication-related gingival enlargement.
+                </p>
+              </div>
+              <div>
+                <p class="text-cyan-400 font-medium mb-1">Past History:</p>
+                <p>Hypertension, type 2 diabetes, GERD with previous esophagitis, iron-deficiency anemia.</p>
+              </div>
+            </div>
+          </details>
+
+          <!-- Social / Oral Care Notes -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">📝</span>
+                <span class="text-white font-medium">Social / Oral Care Notes</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-3 text-sm text-slate-300">
+              <div>
+                <p class="text-cyan-400 font-medium mb-2">Oral Hygiene / Daily Habits:</p>
+                <p class="mb-2">The patient brushes her teeth, but rarely uses dental floss or other interdental cleaning tools.</p>
+                <p class="mb-2">She often reports that swollen gums make cleaning uncomfortable.</p>
+                <p class="mb-2">She usually drinks only a small amount of water when swallowing tablets.</p>
+              </div>
+            </div>
+          </details>
+
+          <!-- History Medication -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">💊</span>
+                <span class="text-white font-medium">History Medication</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-2">
+              <div class="bg-slate-700/50 rounded-lg p-3 text-sm">
+                <p class="text-slate-300 font-medium">Amlodipine 5 mg</p>
+                <p class="text-slate-300">1 tab QD</p>
+              </div>
+              <div class="bg-slate-700/50 rounded-lg p-3 text-sm">
+                <p class="text-slate-300 font-medium">Telmisartan 40 mg</p>
+                <p class="text-slate-300">1 tab QD</p>
+              </div>
+              <div class="bg-slate-700/50 rounded-lg p-3 text-sm">
+                <p class="text-slate-300 font-medium">Metformin 500 mg</p>
+                <p class="text-slate-300">1 tab TID</p>
+              </div>
+              <div class="bg-slate-700/50 rounded-lg p-3 text-sm">
+                <p class="text-slate-300 font-medium">Indapamide 1.25 mg</p>
+                <p class="text-slate-300">1 tab QD</p>
+              </div>
+              <div class="bg-slate-700/50 rounded-lg p-3 text-sm">
+                <p class="text-slate-300 font-medium">Ferrous sulfate + folic acid</p>
+                <p class="text-slate-300">BID</p>
+              </div>
+            </div>
+          </details>
+
+          <!-- Current Medication List -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">💊</span>
+                <span class="text-white font-medium">Current Medication List</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-4">
+              <div>
+                <p class="text-slate-300 font-medium mb-3 pb-2 border-b border-slate-600">Current Regimen</p>
+                <div class="space-y-2">
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Amlodipine 5 mg QD</p></div>
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Telmisartan 40 mg QD</p></div>
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Metformin 500 mg TID</p></div>
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Indapamide 1.25 mg QD</p></div>
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Ferrous sulfate + folic acid BID</p></div>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-slate-300 font-medium mb-3 pb-2 border-b border-slate-600">New Medication at Follow-up</p>
+                <div class="space-y-2">
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Alendronate</p></div>
+                  <div class="bg-slate-700/50 rounded-lg p-3 text-sm"><p class="text-slate-300">Calcium supplement</p></div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Vital Signs -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">❤️</span>
+                <span class="text-white font-medium">Vital Signs</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                  <p class="text-slate-400 text-xs">Blood Pressure</p>
+                  <p class="text-emerald-400 font-bold vitals-display">134/84</p>
+                  <p class="text-slate-500 text-xs">mmHg</p>
+                </div>
+                <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                  <p class="text-slate-400 text-xs">Heart Rate</p>
+                  <p class="text-emerald-400 font-bold vitals-display">86</p>
+                  <p class="text-slate-500 text-xs">bpm</p>
+                </div>
+                <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                  <p class="text-slate-400 text-xs">Temperature</p>
+                  <p class="text-emerald-400 font-bold vitals-display">36.4</p>
+                  <p class="text-slate-500 text-xs">°C</p>
+                </div>
+                <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                  <p class="text-slate-400 text-xs">Weight</p>
+                  <p class="text-emerald-400 font-bold vitals-display">51</p>
+                  <p class="text-slate-500 text-xs">kg</p>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Physical Examination -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🏥</span>
+                <span class="text-white font-medium">Physical Examination</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-3">
+              <div>
+                <p class="text-cyan-400 font-medium mb-2">Examination Summary:</p>
+                <div class="space-y-2 text-sm">
+                  <div class="bg-slate-700/50 rounded-lg p-2">
+                    <p class="text-slate-300"><span class="text-slate-400 font-medium">Oral:</span> Gingival swelling with bleeding during brushing</p>
+                  </div>
+                  <div class="bg-slate-700/50 rounded-lg p-2">
+                    <p class="text-slate-300"><span class="text-slate-400 font-medium">Dental imaging:</span> No major dental structural abnormality reported</p>
+                  </div>
+                  <div class="bg-slate-700/50 rounded-lg p-2">
+                    <p class="text-slate-300"><span class="text-slate-400 font-medium">Follow-up concern:</span> Previous esophagitis and concern about swallowing alendronate safely</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Lab Values -->
+          <details class="bg-slate-800 rounded-xl border border-slate-700 group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🔬</span>
+                <span class="text-white font-medium">Lab Values</span>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-4 pb-4 space-y-4 text-sm">
+              <div>
+                <p class="text-cyan-400 font-medium mb-2">Key Clinical Information</p>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-slate-300 text-xs border-collapse">
+                    <thead>
+                      <tr class="bg-slate-700/50">
+                        <th class="text-left p-2 border border-slate-600">Item</th>
+                        <th class="text-center p-2 border border-slate-600">Finding</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td class="p-2 border border-slate-600">Suspected drug</td><td class="text-center p-2 border border-slate-600">Amlodipine</td></tr>
+                      <tr><td class="p-2 border border-slate-600">Oral hygiene concern</td><td class="text-center p-2 border border-slate-600">Rare dental floss use</td></tr>
+                      <tr><td class="p-2 border border-slate-600">Future diagnosis</td><td class="text-center p-2 border border-slate-600">Osteoporosis</td></tr>
+                      <tr><td class="p-2 border border-slate-600">New medication</td><td class="text-center p-2 border border-slate-600">Alendronate</td></tr>
+                      <tr><td class="p-2 border border-slate-600">Important risk</td><td class="text-center p-2 border border-slate-600">Previous esophagitis</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <!-- Center - Scene -->
+      <section class="flex-1 flex flex-col min-h-0">
+        <!-- Scene 1 -->
+        <div class="bg-gradient-to-b from-slate-700 to-slate-800 rounded-2xl flex-1 relative overflow-hidden border border-slate-600 min-h-[300px]">
+          <div class="absolute inset-0">
+            <div class="absolute top-4 left-4 w-32 h-24 bg-gradient-to-b from-sky-300 to-sky-400 rounded-lg border-4 border-slate-500 opacity-60"></div>
+            <div class="absolute top-8 right-1/4 flex flex-col items-center">
+              <div class="w-1 h-24 bg-slate-400"></div>
+              <div class="w-8 h-12 bg-slate-300 rounded-b-lg relative">
+                <div class="absolute -top-2 left-1/2 -translate-x-1/2 w-6 h-6 bg-yellow-200 rounded-full border-2 border-slate-400"></div>
+              </div>
+              <div class="w-px h-16 bg-blue-300 opacity-50"></div>
+            </div>
+          </div>
+
+          <div class="absolute bottom-12 left-1/2 -translate-x-1/2 w-64">
+            <div class="bg-slate-500 h-4 rounded-t-lg"></div>
+            <div class="bg-white h-20 rounded-lg relative">
+              <div class="absolute top-2 left-2 w-16 h-12 bg-slate-100 rounded-lg shadow-inner"></div>
+              <div class="absolute top-1 left-4 text-4xl">🦷</div>
+              <div class="absolute bottom-0 right-0 w-48 h-14 bg-gradient-to-r from-teal-200 to-teal-300 rounded-br-lg rounded-tl-3xl"></div>
+            </div>
+            <div class="flex justify-between px-4">
+              <div class="w-3 h-6 bg-slate-600 rounded-b"></div>
+              <div class="w-3 h-6 bg-slate-600 rounded-b"></div>
+            </div>
+          </div>
+
+          <button onclick="startQuizMode()" class="absolute top-16 right-8 w-24 h-20 bg-slate-900 rounded-lg border-2 border-slate-600 p-2 hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-500/50 transition-all cursor-pointer group">
+            <svg class="w-full h-8" viewBox="0 0 100 30">
+              <path class="ecg-line" d="M0,15 L20,15 L25,5 L30,25 L35,15 L100,15" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="100" />
+            </svg>
+            <div class="text-emerald-400 text-xs font-mono text-center mt-1 group-hover:text-emerald-300 transition-colors">
+              Click for quiz
+            </div>
+          </button>
+
+          <div class="absolute bottom-8 left-8 character-hover cursor-pointer" id="doctor-char" onclick="startDialogue('doctor')">
+            <div class="flex flex-col items-center">
+              <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-3xl shadow-lg border-4 border-white pulse-gentle">
+                👨‍⚕️
+              </div>
+              <span class="mt-2 bg-blue-600 text-white text-xs px-3 py-1 rounded-full font-medium shadow">Dentist</span>
+              <span class="text-slate-300 text-xs mt-1">Click to talk</span>
+            </div>
+          </div>
+
+          <div class="absolute bottom-8 right-8 character-hover cursor-pointer" id="patient-char" onclick="startDialogue('patient')">
+            <div class="flex flex-col items-center">
+              <div class="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-3xl shadow-lg border-4 border-white pulse-gentle">
+                👩
+              </div>
+              <span class="mt-2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full font-medium shadow">Patient</span>
+              <span class="text-slate-300 text-xs mt-1">Click to talk</span>
+            </div>
+          </div>
+
+          <div class="absolute bottom-8 left-1/2 -translate-x-1/2">
+            <div class="flex flex-col items-center">
+              <div class="w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center text-2xl shadow-lg border-4 border-yellow-400">
+                💊
+              </div>
+              <span class="mt-2 bg-emerald-600 text-white text-xs px-3 py-1 rounded-full font-medium shadow">You (Pharmacist)</span>
+            </div>
+          </div>
+
+          <div id="instruction-overlay" class="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur rounded-xl px-6 py-3 border border-teal-500/50">
+            <p class="text-teal-400 text-sm text-center">👆 Click <span class="text-blue-400 font-bold">Dentist</span> to start Scene 1</p>
+          </div>
+        </div>
+
+        <!-- Dialogue Box -->
+        <div id="dialogue-box" class="mt-4 bg-slate-800 rounded-2xl border border-slate-700 p-5 hidden dialogue-enter">
+          <div id="speaker-info" class="flex items-center gap-3 mb-4">
+            <div id="speaker-avatar" class="w-12 h-12 rounded-full flex items-center justify-center text-2xl"></div>
+            <div>
+              <p id="speaker-name" class="text-white font-bold"></p>
+              <p id="speaker-role" class="text-slate-400 text-sm"></p>
+            </div>
+          </div>
+
+          <div id="dialogue-question" class="bg-slate-700/50 rounded-xl p-4 mb-4">
+            <p id="question-text" class="text-white leading-relaxed whitespace-pre-line"></p>
+          </div>
+
+          <div id="answer-options" class="space-y-3"></div>
+
+          <div id="feedback-box" class="hidden mt-4 rounded-xl p-4">
+            <div class="flex items-start gap-3">
+              <span id="feedback-icon" class="text-2xl"></span>
+              <div>
+                <p id="feedback-title" class="font-bold mb-1"></p>
+                <p id="feedback-text" class="text-sm leading-relaxed whitespace-pre-line"></p>
+              </div>
+            </div>
+            <button onclick="continueLearning()" class="mt-4 w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors">
+              Continue Learning
+            </button>
+          </div>
+        </div>
+
+        <!-- Scene 2 Panel -->
+        <div id="scene2-panel" class="mt-4 bg-slate-800 rounded-2xl border border-slate-700 p-5 hidden">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl bg-gradient-to-br from-rose-400 to-pink-600">
+              📌
+            </div>
+            <div>
+              <p class="text-white font-bold">Scene 2: Follow-up Visit</p>
+              <p class="text-slate-400 text-sm">New diagnosis and new medication counseling</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-700/50 rounded-xl p-4">
+            <p class="text-white leading-relaxed whitespace-pre-line">
+After about 3 months, the patient's gum condition improved after dental care, oral hygiene reinforcement, and communication with the treating physician regarding the suspected medication-related problem.
+
+At a later follow-up visit, the patient received a new diagnosis of osteoporosis and was prescribed alendronate.
+
+Because she had a history of esophagitis and sometimes felt that tablets became stuck in her throat, she returned to the pharmacist for further counseling about safe medication use.
+            </p>
+          </div>
+
+          <button onclick="startScene2()" class="mt-4 w-full bg-rose-600 hover:bg-rose-500 text-white font-medium py-2 rounded-lg transition-colors">
+            Start Scene 2
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      patient_name: 'N. H. Nguyen',
+      scenario_title: '藥事照護案例－藥物相關牙齦增生與吞嚥用藥諮詢',
+      background_color: '#0f172a',
+      surface_color: '#1e293b',
+      text_color: '#f1f5f9',
+      primary_action_color: '#0d9488',
+      secondary_action_color: '#0891b2',
+      font_family: 'Noto Sans TC',
+      font_size: 16
+    };
+
+    let config = { ...defaultConfig };
+    let completedDialogues = new Set();
+    let currentDialogue = null;
+
+    const dialogues = {
+      doctor: {
+        speaker: 'Dr. Lin',
+        role: 'Dentist',
+        avatar: '👨‍⚕️',
+        avatarBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+        question: 'Pharmacist, I would like your opinion on this patient. She has had progressive gingival swelling for more than two months. Her dental X-ray is normal, so I am concerned there may be a medication-related cause. From your perspective, what history should we review first together?',
+        options: [
+          {
+            text: 'We should first review her oral hygiene history, including brushing, flossing or interdental cleaning habits, and whether gum bleeding has made oral care difficult.',
+            correct: true,
+            feedback: 'Correct. In this case, oral hygiene history is important because plaque control and flossing difficulties can aggravate gingival enlargement, even if a drug is the main trigger.',
+            nextStage: 'dentist-medhistory'
+          },
+          {
+            text: 'Because the X-ray is normal, I think we can ignore oral hygiene and focus only on prescribing a mouthwash.',
+            correct: false,
+            feedback: 'Not appropriate. Normal dental imaging does not rule out clinically important oral hygiene factors or medication-related causes.',
+            isWrong: true,
+            stayOnStage: 'doctor'
+          }
+        ]
+      },
+
+      'dentist-medhistory': {
+        speaker: 'Dr. Lin',
+        role: 'Dentist',
+        avatar: '👨‍⚕️',
+        avatarBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+        question: 'That makes sense. Looking at her current medication history, which medicines would you like to pay the closest attention to when we think about possible drug-induced gingival enlargement?',
+        options: [
+          {
+            text: 'I would pay special attention to her antihypertensive regimen, especially amlodipine, and also review when each medicine was started relative to the onset of gum swelling.',
+            correct: true,
+            feedback: 'Correct. The timing of medication exposure matters. In this case, amlodipine is the key suspected drug and the chronology supports that suspicion.',
+            nextStage: 'dentist-culprit'
+          },
+          {
+            text: 'The medication history is probably not useful here because gingival enlargement is usually unrelated to systemic medicines.',
+            correct: false,
+            feedback: 'Incorrect. Medication history is central in this case because calcium channel blockers are a known cause of gingival enlargement.',
+            isWrong: true,
+            stayOnStage: 'dentist-medhistory'
+          }
+        ]
+      },
+
+      'dentist-culprit': {
+        speaker: 'Dr. Lin',
+        role: 'Dentist',
+        avatar: '👨‍⚕️',
+        avatarBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+        question: 'Based on the current information, which medicine do you think is the most likely culprit?',
+        options: [
+          {
+            text: 'Amlodipine is the most likely suspected drug.',
+            correct: true,
+            feedback: 'Correct. Amlodipine is the leading suspected cause in this case and is consistent with the known association between calcium channel blockers and gingival overgrowth.',
+            nextStage: 'dentist-plan'
+          },
+          {
+            text: 'Metformin is the most likely cause of the gingival enlargement.',
+            correct: false,
+            feedback: 'Incorrect. Metformin is not the main suspected cause here.',
+            isWrong: true,
+            stayOnStage: 'dentist-culprit'
+          },
+          {
+            text: 'Ferrous sulfate is the most likely cause of the gingival enlargement.',
+            correct: false,
+            feedback: 'Incorrect. Ferrous sulfate is not the main suspected cause in this scenario.',
+            isWrong: true,
+            stayOnStage: 'dentist-culprit'
+          }
+        ]
+      },
+
+      'dentist-plan': {
+        speaker: 'Dr. Lin',
+        role: 'Dentist',
+        avatar: '👨‍⚕️',
+        avatarBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+        question: 'How should we handle this in practice so the patient receives both dental and medication-related support?',
+        options: [
+          {
+            text: 'I will counsel the patient in more detail about the suspected drug cause and oral hygiene measures, and I will also contact her internal medicine physician so the antihypertensive regimen can be reviewed for a possible safer alternative.',
+            correct: true,
+            feedback: 'Correct. This is the best collaborative plan: provide patient counseling, reinforce oral hygiene, and communicate with the treating physician before any medication change is considered.',
+            nextStage: 'patient'
+          },
+          {
+            text: 'We should tell the patient to stop the suspected antihypertensive immediately before discussing it with her physician.',
+            correct: false,
+            feedback: 'Incorrect. The patient should not stop cardiovascular medication on her own. The treating physician must review and prescribe any medication adjustment.',
+            isWrong: true,
+            stayOnStage: 'dentist-plan'
+          }
+        ]
+      },
+
+      patient: {
+        speaker: 'N. H. Nguyen',
+        role: 'Patient',
+        avatar: '👩',
+        avatarBg: 'bg-gradient-to-br from-purple-400 to-purple-600',
+        question: 'The dentist told me my swollen gums may be related to my medicine. Is that true? Did I do something wrong?',
+        options: [
+          {
+            text: 'One of your medicines may be a major reason, especially the blood pressure medicine amlodipine. But that does not mean you did something wrong. We also need to pay attention to oral care habits, such as brushing and using dental floss or interdental cleaning, because these can make the gum swelling worse if cleaning becomes difficult.',
+            correct: true,
+            feedback: 'Good response. This explains the likely drug-related cause while also emphasizing that daily oral hygiene remains important.',
+            nextStage: 'patient-med-stop'
+          },
+          {
+            text: 'No, it is only because you did not clean your teeth well enough.',
+            correct: false,
+            feedback: 'Not appropriate. This ignores the likely medication-related cause and places all blame on the patient.',
+            isWrong: true,
+            stayOnStage: 'patient'
+          }
+        ]
+      },
+
+      'patient-med-stop': {
+        speaker: 'N. H. Nguyen',
+        role: 'Patient',
+        avatar: '👩',
+        avatarBg: 'bg-gradient-to-br from-purple-400 to-purple-600',
+        question: 'If my blood pressure medicine may be the main reason, should I stop taking it now so my gums can improve faster?',
+        options: [
+          {
+            text: 'No. Please do not stop any cardiovascular medicine by yourself. I will communicate with your physician first, and any medication change should only be made after your doctor evaluates you and prescribes an appropriate alternative.',
+            correct: true,
+            feedback: 'Correct. This is an essential safety message. The patient should never stop antihypertensive therapy on her own.\n\nScene 1 is now complete. We will now move to the patient’s later follow-up visit.',
+            nextStage: 'open-scene2-panel'
+          },
+          {
+            text: 'Yes, you can stop it today and wait until the next visit.',
+            correct: false,
+            feedback: 'Unsafe. The patient should not discontinue cardiovascular medication without medical review and a new prescription plan.',
+            isWrong: true,
+            stayOnStage: 'patient-med-stop'
+          }
+        ]
+      },
+
+      osteoporosis: {
+        speaker: 'N. H. Nguyen',
+        role: 'Patient',
+        avatar: '👩',
+        avatarBg: 'bg-gradient-to-br from-purple-400 to-purple-600',
+        question: 'I came back because I was newly diagnosed with osteoporosis and my doctor started alendronate. I am worried because I had esophagitis before and sometimes tablets feel stuck in my throat.\n\nHow should I use this medicine safely?',
+        options: [
+          {
+            text: 'You should take it on an empty stomach with a full glass of plain water, and then stay upright for at least 30 minutes. Do not lie down right after taking it.',
+            correct: true,
+            feedback: 'Correct. These are the core administration instructions to reduce esophageal retention and injury.',
+            nextStage: 'alendronate-interaction'
+          },
+          {
+            text: 'You can take it at bedtime with a small sip of water.',
+            correct: false,
+            feedback: 'Incorrect. Bedtime administration and too little water increase the risk of esophageal injury.',
+            isWrong: true,
+            stayOnStage: 'osteoporosis'
+          },
+          {
+            text: 'It is better to take it together with breakfast and milk.',
+            correct: false,
+            feedback: 'Incorrect. Alendronate should be taken fasting, not with food or milk.',
+            isWrong: true,
+            stayOnStage: 'osteoporosis'
+          }
+        ]
+      },
+
+      'alendronate-interaction': {
+        speaker: 'N. H. Nguyen',
+        role: 'Patient',
+        avatar: '👩',
+        avatarBg: 'bg-gradient-to-br from-purple-400 to-purple-600',
+        question: 'I also take calcium supplements. Can I take them at the same time for convenience?',
+        options: [
+          {
+            text: 'No. Calcium supplements should not be taken together with alendronate because they can reduce alendronate absorption. They need to be separated.',
+            correct: true,
+            feedback: 'Correct. This is an important counseling point because calcium can significantly interfere with alendronate absorption.',
+            nextStage: 'alendronate-final'
+          },
+          {
+            text: 'Yes, taking them together is fine and may help protect the stomach.',
+            correct: false,
+            feedback: 'Incorrect. Calcium should not be co-administered with alendronate.',
+            isWrong: true,
+            stayOnStage: 'alendronate-interaction'
+          }
+        ]
+      },
+
+      'alendronate-final': {
+        speaker: 'N. H. Nguyen',
+        role: 'Patient',
+        avatar: '👩',
+        avatarBg: 'bg-gradient-to-br from-purple-400 to-purple-600',
+        question: 'Sometimes tablets still feel stuck in my throat, and I usually do not drink much water with medicines. What should I do if I am not sure I can follow all of these instructions safely?',
+        options: [
+          {
+            text: 'We should discuss the benefits, risks, and practicality carefully. If taking oral alendronate is not safe or feasible for you, your physician may need to consider another treatment option, such as a non-oral therapy.',
+            correct: true,
+            feedback: 'Excellent. This is the right pharmacist approach: assess feasibility, not just theoretical efficacy, and coordinate with the physician when another option may be safer.',
+            isFinalCorrect: true
+          },
+          {
+            text: 'You should keep taking it exactly as prescribed even if it feels unsafe, because the instruction must always be followed no matter what.',
+            correct: false,
+            feedback: 'Incorrect. If administration is not feasible or appears unsafe, this should be discussed with the treating physician.',
+            isWrong: true,
+            stayOnStage: 'alendronate-final'
+          }
+        ]
+      }
+    };
+
+    async function initializeApp() {
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.background_color || defaultConfig.background_color,
+                set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => cfg.surface_color || defaultConfig.surface_color,
+                set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+              },
+              {
+                get: () => cfg.text_color || defaultConfig.text_color,
+                set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => cfg.primary_action_color || defaultConfig.primary_action_color,
+                set: (v) => { cfg.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+              },
+              {
+                get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (v) => { cfg.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => cfg.font_family || defaultConfig.font_family,
+              set: (v) => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+            },
+            fontSizeable: {
+              get: () => cfg.font_size || defaultConfig.font_size,
+              set: (v) => { cfg.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+            }
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['patient_name', cfg.patient_name || defaultConfig.patient_name],
+            ['scenario_title', cfg.scenario_title || defaultConfig.scenario_title]
+          ])
+        });
+      }
+      applyConfig();
+    }
+
+    function applyConfig() {
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+      const bgColor = config.background_color || defaultConfig.background_color;
+
+      document.body.style.backgroundColor = bgColor;
+      document.body.style.fontFamily = `${fontFamily}, sans-serif`;
+      document.body.style.fontSize = `${fontSize}px`;
+
+      const patientNameEl = document.getElementById('patient-name');
+      if (patientNameEl) {
+        patientNameEl.textContent = config.patient_name || defaultConfig.patient_name;
+      }
+
+      const scenarioTitleEl = document.getElementById('scenario-title');
+      if (scenarioTitleEl) {
+        scenarioTitleEl.textContent = config.scenario_title || defaultConfig.scenario_title;
+      }
+    }
+
+    function startDialogue(character) {
+      const dialogue = dialogues[character];
+      if (!dialogue) return;
+
+      currentDialogue = character;
+
+      document.getElementById('instruction-overlay').classList.add('hidden');
+
+      const dialogueBox = document.getElementById('dialogue-box');
+      dialogueBox.classList.remove('hidden');
+      dialogueBox.classList.add('dialogue-enter');
+
+      const avatar = document.getElementById('speaker-avatar');
+      avatar.className = `w-12 h-12 rounded-full flex items-center justify-center text-2xl ${dialogue.avatarBg}`;
+      avatar.textContent = dialogue.avatar;
+
+      document.getElementById('speaker-name').textContent = dialogue.speaker;
+      document.getElementById('speaker-role').textContent = dialogue.role;
+      document.getElementById('question-text').textContent = dialogue.question;
+
+      const optionsContainer = document.getElementById('answer-options');
+      optionsContainer.innerHTML = '';
+      optionsContainer.classList.remove('hidden');
+
+      dialogue.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn w-full text-left bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-teal-500 rounded-xl p-4 transition-all group';
+        btn.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-8 h-8 bg-teal-600 group-hover:bg-teal-500 rounded-full flex items-center justify-center text-white font-bold text-sm transition-colors">
+              ${String.fromCharCode(65 + index)}
+            </span>
+            <p class="text-slate-200 leading-relaxed">${option.text}</p>
+          </div>
+        `;
+        btn.onclick = () => selectAnswer(index, character);
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById('feedback-box').classList.add('hidden');
+    }
+
+    function selectAnswer(index, character) {
+      const dialogue = dialogues[character];
+      const option = dialogue.options[index];
+
+      document.getElementById('answer-options').classList.add('hidden');
+
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.classList.remove('hidden');
+
+      if (option.isFinalCorrect) {
+        feedbackBox.className = 'mt-4 rounded-xl p-4 bg-emerald-900/50 border border-emerald-700';
+        document.getElementById('feedback-icon').textContent = '✅';
+        document.getElementById('feedback-title').className = 'font-bold mb-1 text-emerald-400';
+        document.getElementById('feedback-title').textContent = 'Excellent!';
+        document.getElementById('feedback-text').className = 'text-sm leading-relaxed text-emerald-200 whitespace-pre-line';
+        document.getElementById('feedback-text').textContent = option.feedback;
+
+        completedDialogues.add('complete');
+        updateProgress();
+
+        const continueBtn = feedbackBox.querySelector('button');
+        if (continueBtn) {
+          continueBtn.textContent = 'Continue Learning';
+          continueBtn.onclick = continueLearning;
+        }
+        return;
+      }
+
+      if (option.isWrong) {
+        feedbackBox.className = 'mt-4 rounded-xl p-4 bg-amber-900/50 border border-amber-700';
+        document.getElementById('feedback-icon').textContent = '❌';
+        document.getElementById('feedback-title').className = 'font-bold mb-1 text-amber-400';
+        document.getElementById('feedback-title').textContent = 'Not quite...';
+        document.getElementById('feedback-text').className = 'text-sm leading-relaxed text-amber-200 whitespace-pre-line';
+        document.getElementById('feedback-text').textContent = option.feedback;
+
+        const continueBtn = feedbackBox.querySelector('button');
+        if (continueBtn) {
+          continueBtn.textContent = 'Try Again';
+          continueBtn.onclick = () => {
+            setTimeout(() => {
+              startDialogue(option.stayOnStage);
+            }, 300);
+          };
+        }
+      } else if (option.correct) {
+        feedbackBox.className = 'mt-4 rounded-xl p-4 bg-emerald-900/50 border border-emerald-700';
+        document.getElementById('feedback-icon').textContent = '✅';
+        document.getElementById('feedback-title').className = 'font-bold mb-1 text-emerald-400';
+        document.getElementById('feedback-title').textContent = 'Correct!';
+        document.getElementById('feedback-text').className = 'text-sm leading-relaxed text-emerald-200 whitespace-pre-line';
+        document.getElementById('feedback-text').textContent = option.feedback;
+
+        const continueBtn = feedbackBox.querySelector('button');
+        if (continueBtn) {
+          if (option.nextStage) {
+            continueBtn.textContent = 'Next';
+            continueBtn.onclick = () => {
+              setTimeout(() => {
+                if (option.nextStage === 'open-scene2-panel') {
+                  document.getElementById('dialogue-box').classList.add('hidden');
+                  document.getElementById('scene2-panel').classList.remove('hidden');
+                } else {
+                  startDialogue(option.nextStage);
+                }
+              }, 300);
+            };
+          } else {
+            continueBtn.textContent = 'Continue Learning';
+            continueBtn.onclick = continueLearning;
+          }
+        }
+      }
+    }
+
+    function startScene2() {
+      document.getElementById('scene2-panel').classList.add('hidden');
+      startDialogue('osteoporosis');
+    }
+
+    function continueLearning() {
+      document.getElementById('dialogue-box').classList.add('hidden');
+      document.getElementById('instruction-overlay').classList.remove('hidden');
+    }
+
+    function updateProgress() {
+      const total = 4;
+      const current = completedDialogues.has('complete') ? 4 : 0;
+      document.getElementById('progress-text').textContent = `${current} / ${total}`;
+
+      if (current >= total) {
+        showCompletion();
+      }
+    }
+
+    function showCompletion() {
+      const dialogueBox = document.getElementById('dialogue-box');
+      dialogueBox.classList.remove('hidden');
+      dialogueBox.innerHTML = `
+        <div class="text-center py-8">
+          <div class="text-6xl mb-4">🎉</div>
+          <h2 class="text-2xl font-bold text-white mb-2">Congratulations—Learning Complete!</h2>
+          <p class="text-slate-300 mb-6">You've successfully completed all dialogue scenarios</p>
+          <div class="bg-slate-700/50 rounded-xl p-4 text-left">
+            <h3 class="text-teal-400 font-bold mb-3">📚 Takeaway Information / Teaching Points</h3>
+            <ul class="text-slate-300 text-sm space-y-2">
+              <li>✓ Amlodipine is a well-known cause of drug-induced gingival enlargement.</li>
+              <li>✓ Oral hygiene remains important; brushing alone may not be enough, and dental floss or interdental cleaning may help reduce inflammation.</li>
+              <li>✓ Patients should never stop cardiovascular medicine on their own. Medication adjustment must be discussed with the treating physician.</li>
+              <li>✓ Good pharmacist care includes communication with both the dentist and the internal medicine physician.</li>
+              <li>✓ Alendronate can irritate the esophagus, especially in patients with previous esophagitis.</li>
+              <li>✓ Alendronate should be taken on an empty stomach with a full glass of water, and the patient must remain upright for at least 30 minutes.</li>
+              <li>✓ Calcium supplements should not be taken together with alendronate because they reduce absorption.</li>
+              <li>✓ If oral alendronate is not safe or practical, alternative therapy should be discussed with the physician.</li>
+            </ul>
+          </div>
+          <button onclick="resetGame()" class="mt-6 bg-teal-600 hover:bg-teal-500 text-white font-medium px-8 py-3 rounded-xl transition-colors">
+            Start Over
+          </button>
+        </div>
+      `;
+    }
+
+    function resetGame() {
+      completedDialogues = new Set();
+      updateProgress();
+      document.getElementById('scene2-panel').classList.add('hidden');
+      document.getElementById('dialogue-box').classList.add('hidden');
+      document.getElementById('dialogue-box').innerHTML = `
+        <div id="speaker-info" class="flex items-center gap-3 mb-4">
+          <div id="speaker-avatar" class="w-12 h-12 rounded-full flex items-center justify-center text-2xl"></div>
+          <div>
+            <p id="speaker-name" class="text-white font-bold"></p>
+            <p id="speaker-role" class="text-slate-400 text-sm"></p>
+          </div>
+        </div>
+        <div id="dialogue-question" class="bg-slate-700/50 rounded-xl p-4 mb-4">
+          <p id="question-text" class="text-white leading-relaxed whitespace-pre-line"></p>
+        </div>
+        <div id="answer-options" class="space-y-3"></div>
+        <div id="feedback-box" class="hidden mt-4 rounded-xl p-4">
+          <div class="flex items-start gap-3">
+            <span id="feedback-icon" class="text-2xl"></span>
+            <div>
+              <p id="feedback-title" class="font-bold mb-1"></p>
+              <p id="feedback-text" class="text-sm leading-relaxed whitespace-pre-line"></p>
+            </div>
+          </div>
+          <button onclick="continueLearning()" class="mt-4 w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors">
+            Continue Learning
+          </button>
+        </div>
+      `;
+      document.getElementById('instruction-overlay').classList.remove('hidden');
+      document.getElementById('progress-text').textContent = '0 / 4';
+    }
+
+    // Quiz Mode
+    let quizState = {
+      currentQuestion: 0,
+      selectedAnswers: [],
+      questions: [
+        {
+          question: 'Which medication is the main suspected cause of gingival enlargement in this case?',
+          type: 'single',
+          options: [
+            { text: 'Metformin', correct: false },
+            { text: 'Amlodipine', correct: true },
+            { text: 'Ferrous sulfate', correct: false },
+            { text: 'Telmisartan', correct: false }
+          ],
+          feedback: 'Correct. Amlodipine is the main suspected drug in this case.'
+        },
+        {
+          question: 'Which counseling point about oral hygiene is appropriate?',
+          type: 'single',
+          options: [
+            { text: 'Medication is the only factor, so oral hygiene does not matter', correct: false },
+            { text: 'Dental floss or interdental cleaning may still be important because poor plaque control can worsen gingival enlargement', correct: true },
+            { text: 'The patient should stop brushing until all swelling disappears', correct: false },
+            { text: 'Oral hygiene is unnecessary if the medication is changed', correct: false }
+          ],
+          feedback: 'Correct. Oral hygiene, including flossing or interdental cleaning, remains important.'
+        },
+        {
+          question: 'What is the correct advice about the suspected cardiovascular medicine?',
+          type: 'single',
+          options: [
+            { text: 'Stop it immediately without telling the physician', correct: false },
+            { text: 'Do not stop it on your own; the treating physician must review and prescribe any alternative', correct: true },
+            { text: 'Take it every other day without consulting anyone', correct: false },
+            { text: 'The dentist alone should discontinue it', correct: false }
+          ],
+          feedback: 'Correct. The patient should never stop cardiovascular therapy without physician review.'
+        },
+        {
+          question: 'Which instruction is correct for alendronate?',
+          type: 'single',
+          options: [
+            { text: 'Take it at bedtime with little water', correct: false },
+            { text: 'Take it fasting with a full glass of water and stay upright for at least 30 minutes', correct: true },
+            { text: 'Take it together with calcium supplements', correct: false },
+            { text: 'Take it with breakfast and milk', correct: false }
+          ],
+          feedback: 'Correct. This is the standard safe administration method for alendronate.'
+        },
+        {
+          question: 'Which of the following statements are correct? (Select all that apply)',
+          type: 'multiple',
+          options: [
+            { text: 'Previous esophagitis increases concern about alendronate use', correct: true },
+            { text: 'Calcium supplements can reduce alendronate absorption', correct: true },
+            { text: 'If swallowing instructions are not feasible, alternative therapy may need to be discussed', correct: true },
+            { text: 'Patients should continue alendronate even if they feel it is unsafe to swallow', correct: false }
+          ],
+          feedback: 'Correct. This case emphasizes esophageal risk, interaction with calcium, and the importance of assessing whether oral therapy is practically safe.'
+        }
+      ]
+    };
+
+    function startQuizMode() {
+      quizState.currentQuestion = 0;
+      quizState.selectedAnswers = [];
+      showQuizQuestion();
+    }
+
+    function showQuizQuestion() {
+      const q = quizState.questions[quizState.currentQuestion];
+      const dialogueBox = document.getElementById('dialogue-box');
+      dialogueBox.classList.remove('hidden');
+      dialogueBox.innerHTML = '';
+
+      const questionNum = quizState.currentQuestion + 1;
+      const totalQuestions = quizState.questions.length;
+
+      let html = `
+        <div class="mb-4">
+          <p class="text-slate-400 text-sm mb-2">Question ${questionNum} of ${totalQuestions}</p>
+          <h3 class="text-white text-lg font-bold">${q.question}</h3>
+        </div>
+        <div class="space-y-3 mb-4" id="quiz-options">
+      `;
+
+      q.options.forEach((option, index) => {
+        const letter = String.fromCharCode(65 + index);
+        if (q.type === 'multiple') {
+          html += `
+            <label class="flex items-start gap-3 p-4 bg-slate-700/50 hover:bg-slate-600 rounded-xl border border-slate-600 cursor-pointer transition-colors group">
+              <input type="checkbox" class="quiz-checkbox mt-1" data-index="${index}" />
+              <div class="flex-1">
+                <span class="inline-block w-8 h-8 bg-teal-600 group-hover:bg-teal-500 rounded-full flex items-center justify-center text-white font-bold text-sm mr-3">${letter}</span>
+                <span class="text-slate-200">${option.text}</span>
+              </div>
+            </label>
+          `;
+        } else {
+          html += `
+            <button class="quiz-option w-full text-left p-4 bg-slate-700/50 hover:bg-slate-600 rounded-xl border border-slate-600 transition-colors group" data-index="${index}">
+              <div class="flex items-start gap-3">
+                <span class="flex-shrink-0 w-8 h-8 bg-teal-600 group-hover:bg-teal-500 rounded-full flex items-center justify-center text-white font-bold text-sm">${letter}</span>
+                <p class="text-slate-200">${option.text}</p>
+              </div>
+            </button>
+          `;
+        }
+      });
+
+      html += `</div>`;
+
+      if (q.type === 'multiple') {
+        html += `
+          <button onclick="submitMultipleChoice()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors">
+            Submit Answer
+          </button>
+        `;
+      }
+
+      dialogueBox.innerHTML = html;
+
+      if (q.type === 'single') {
+        document.querySelectorAll('.quiz-option').forEach(btn => {
+          btn.onclick = () => submitSingleChoice(btn.dataset.index);
+        });
+      }
+    }
+
+    function submitSingleChoice(index) {
+      const q = quizState.questions[quizState.currentQuestion];
+      const option = q.options[index];
+
+      const dialogueBox = document.getElementById('dialogue-box');
+      const optionsDiv = document.getElementById('quiz-options');
+      optionsDiv.innerHTML = '';
+
+      let feedbackClass = 'bg-slate-700/50 border border-slate-600';
+      let icon = '❌';
+      let title = 'Incorrect';
+
+      if (option.correct) {
+        feedbackClass = 'bg-emerald-900/50 border border-emerald-700';
+        icon = '✅';
+        title = 'Correct!';
+      } else {
+        feedbackClass = 'bg-amber-900/50 border border-amber-700';
+        icon = '❌';
+        title = 'Not Quite...';
+      }
+
+      let html = `
+        <div class="mt-4 rounded-xl p-4 ${feedbackClass}">
+          <div class="flex items-start gap-3 mb-3">
+            <span class="text-2xl">${icon}</span>
+            <div>
+              <p class="font-bold ${option.correct ? 'text-emerald-400' : 'text-amber-400'}">${title}</p>
+              <p class="text-sm ${option.correct ? 'text-emerald-200' : 'text-amber-200'} mt-1">${q.feedback}</p>
+            </div>
+          </div>
+      `;
+
+      if (option.correct && quizState.currentQuestion < quizState.questions.length - 1) {
+        html += `<button onclick="nextQuizQuestion()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Next Question</button>`;
+      } else if (option.correct) {
+        html += `<button onclick="endQuiz()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Complete Quiz</button>`;
+      } else {
+        html += `<button onclick="showQuizQuestion()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Try Again</button>`;
+      }
+
+      html += `</div>`;
+      dialogueBox.innerHTML += html;
+    }
+
+    function submitMultipleChoice() {
+      const q = quizState.questions[quizState.currentQuestion];
+      const checkboxes = document.querySelectorAll('.quiz-checkbox');
+      const selected = Array.from(checkboxes)
+        .map((cb, i) => cb.checked ? i : -1)
+        .filter(i => i !== -1);
+
+      const correctIndices = q.options
+        .map((opt, i) => opt.correct ? i : -1)
+        .filter(i => i !== -1);
+
+      const isCorrect = selected.length === correctIndices.length &&
+        selected.every(i => correctIndices.includes(i));
+
+      const dialogueBox = document.getElementById('dialogue-box');
+      const optionsDiv = document.getElementById('quiz-options');
+      optionsDiv.innerHTML = '';
+
+      let feedbackClass = 'bg-slate-700/50 border border-slate-600';
+      let icon = '❌';
+      let title = 'Incorrect';
+
+      if (isCorrect) {
+        feedbackClass = 'bg-emerald-900/50 border border-emerald-700';
+        icon = '✅';
+        title = 'Correct!';
+      } else {
+        feedbackClass = 'bg-amber-900/50 border border-amber-700';
+        icon = '❌';
+        title = 'Not Quite...';
+      }
+
+      let html = `
+        <div class="mt-4 rounded-xl p-4 ${feedbackClass}">
+          <div class="flex items-start gap-3 mb-3">
+            <span class="text-2xl">${icon}</span>
+            <div>
+              <p class="font-bold ${isCorrect ? 'text-emerald-400' : 'text-amber-400'}">${title}</p>
+              <p class="text-sm ${isCorrect ? 'text-emerald-200' : 'text-amber-200'} mt-1 whitespace-pre-wrap">${q.feedback}</p>
+            </div>
+          </div>
+      `;
+
+      if (isCorrect && quizState.currentQuestion < quizState.questions.length - 1) {
+        html += `<button onclick="nextQuizQuestion()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Next Question</button>`;
+      } else if (isCorrect) {
+        html += `<button onclick="endQuiz()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Complete Quiz</button>`;
+      } else {
+        html += `<button onclick="showQuizQuestion()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-2 rounded-lg transition-colors mt-3">Try Again</button>`;
+      }
+
+      html += `</div>`;
+      dialogueBox.innerHTML += html;
+    }
+
+    function nextQuizQuestion() {
+      quizState.currentQuestion++;
+      showQuizQuestion();
+    }
+
+    function endQuiz() {
+      const dialogueBox = document.getElementById('dialogue-box');
+      dialogueBox.innerHTML = `
+        <div class="text-center py-8">
+          <div class="text-6xl mb-4">🎓</div>
+          <h2 class="text-2xl font-bold text-white mb-2">Quiz Complete!</h2>
+          <p class="text-slate-300 mb-6">You've successfully completed all clinical case questions</p>
+          <div class="bg-slate-700/50 rounded-xl p-4 text-left mb-6">
+            <h3 class="text-teal-400 font-bold mb-3">✓ Key Takeaways</h3>
+            <ul class="text-slate-300 text-sm space-y-2">
+              <li>• Amlodipine is the key suspected medication in this case</li>
+              <li>• Oral hygiene, including flossing or interdental cleaning, still matters</li>
+              <li>• Patients should never stop cardiovascular medicines by themselves</li>
+              <li>• Alendronate should be taken fasting with a full glass of water and upright posture</li>
+              <li>• Calcium supplements reduce alendronate absorption and should be separated</li>
+            </ul>
+          </div>
+          <button onclick="exitQuiz()" class="bg-teal-600 hover:bg-teal-500 text-white font-medium px-8 py-3 rounded-xl transition-colors">
+            Back to Main Scene
+          </button>
+        </div>
+      `;
+    }
+
+    function exitQuiz() {
+      document.getElementById('dialogue-box').classList.add('hidden');
+      document.getElementById('scene2-panel').classList.add('hidden');
+      document.getElementById('instruction-overlay').classList.remove('hidden');
+      quizState.currentQuestion = 0;
+      quizState.selectedAnswers = [];
+    }
+
+    initializeApp();
+  </script>
+</body>
+</html>
